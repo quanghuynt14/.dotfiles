@@ -241,6 +241,19 @@ update_skill_plugins() {
     fi
 }
 
+# Cloudflare CLI. npm is its only distribution, and it needs Node: Bun is not
+# supported, so the Brewfile's bun can't install it. The package lands in the
+# nvm default version's global prefix, so a new default Node drops it until
+# the next 'run init'. '@latest' makes a re-run upgrade it too.
+install_cf_cli() {
+    print_info "Installing the Cloudflare CLI (cf)..."
+    if fish -c "$NVM_ACTIVATE; and npm install --global cf@latest" >/dev/null 2>&1; then
+        print_success "Cloudflare CLI (cf) installed"
+    else
+        print_warning "Failed to install the Cloudflare CLI (cf)"
+    fi
+}
+
 # Start Colima if it isn't already running. Colima hosts the Docker daemon on
 # this machine (no Docker Desktop), and the Testcontainers-based integration
 # tests need it. Resource flags only apply on the first start: after that they
@@ -577,6 +590,9 @@ cmd_init() {
     # 14. Personal agent skills, installed as Claude Code plugins.
     install_skill_plugins
 
+    # 15. Cloudflare CLI. Needs the Node from step 9.
+    install_cf_cli
+
     print_header "Done! Open a new terminal to see your new prompt."
 }
 
@@ -743,6 +759,14 @@ cmd_doctor() {
                 print_info "  Run './run init' to install it"
             fi
         done
+    fi
+
+    # Cloudflare CLI lives under nvm's Node, which only 'fish -c' can activate.
+    if fish -c "$NVM_ACTIVATE; and command -q cf" >/dev/null 2>&1; then
+        print_success "Cloudflare CLI (cf) installed"
+    else
+        print_warning "Cloudflare CLI (cf) not installed"
+        print_info "  Run './run init' to install it"
     fi
 
     # Key symlinks
