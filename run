@@ -254,6 +254,36 @@ install_cf_cli() {
     fi
 }
 
+update_brew() {
+    if ! command_exists brew; then
+        print_warning "Homebrew not found, skipping package updates"
+        return 0
+    fi
+
+    print_info "Updating Homebrew..."
+    if ! brew update; then
+        print_warning "Failed to update Homebrew"
+        return 0
+    fi
+
+    print_info "Upgrading Homebrew packages..."
+    if ! brew upgrade; then
+        print_warning "Some Homebrew packages failed to upgrade"
+    fi
+
+    # Install anything added to the Brewfile since the last run.
+    if ! brew bundle --file="${DOTFILES_DIR}/Brewfile"; then
+        print_warning "Some Brewfile packages failed to install"
+    fi
+
+    # Upgrading node relinks it; nvm.fish must stay the only node on PATH.
+    if brew ls --versions node >/dev/null 2>&1; then
+        brew unlink node >/dev/null 2>&1 || true
+    fi
+
+    print_success "Homebrew packages updated"
+}
+
 # Start Colima if it isn't already running. Colima hosts the Docker daemon on
 # this machine (no Docker Desktop), and the Testcontainers-based integration
 # tests need it. Resource flags only apply on the first start: after that they
@@ -614,6 +644,8 @@ cmd_update() {
 
     stow_dotfiles
 
+    update_brew
+
     update_skill_plugins
 }
 
@@ -826,7 +858,7 @@ cmd_help() {
     echo -e "${BOLD}Commands:${RESET}"
     echo "    init      Full setup: Homebrew, packages, stow, SSH key, Fish, browser testing, skills"
     echo "    stow      Backup conflicts and re-stow dotfiles"
-    echo "    update    Pull latest changes, re-stow, update skill plugins"
+    echo "    update    Pull latest changes, re-stow, upgrade Homebrew packages, update skill plugins"
     echo "    doctor    Run diagnostics"
     echo "    help      Show this message"
 }
