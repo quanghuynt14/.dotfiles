@@ -19,6 +19,9 @@ brew "bun"
 brew "mkcert"
 brew "typescript-language-server"
 brew "bullmq-dash"
+# Pulls in Homebrew's node, which run unlinks for nvm. td still works: its
+# shebang points at node's opt path, not at PATH.
+brew "todoist-cli"
 
 # Databases (macOS only). Same call as colima: these build on Linux, but every
 # distro ships them with a service manager already wired up — install them from
